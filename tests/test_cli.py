@@ -21,6 +21,18 @@ def test_unknown_palette_writes_nothing(tmp_path: Path, capsys: pytest.CaptureFi
     captured = capsys.readouterr()
     assert "neon" in captured.err
     assert "travel-footprint:" in captured.err
+    assert "Did you mean" not in captured.err
+
+
+def test_misspelled_palette_suggests_the_real_name(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = tmp_path / "travel.yml"
+    config.write_text("countries:\n  - NZ\n", encoding="utf-8")
+    out = tmp_path / "dist"
+    code = main(["--config", str(config), "--out", str(out), "--palette", "chrismas"])
+    assert code == 1
+    assert not out.exists()
+    captured = capsys.readouterr()
+    assert "Did you mean christmas?" in captured.err
 
 
 def test_bad_date_is_rejected(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
