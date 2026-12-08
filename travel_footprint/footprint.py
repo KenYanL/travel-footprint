@@ -336,7 +336,10 @@ def parse_format(raw: object) -> str:
         raise InputError(f"format (--format) is {shown}, which is not a known format. {hint}")
     value = raw.strip().lower()
     if value not in FORMAT_NAMES:
-        raise InputError(f"format (--format) is {raw!r}, which is not a known format. {hint}")
+        suggestion = _did_you_mean(suggest_names(value, FORMAT_NAMES))
+        raise InputError(
+            f"format (--format) is {raw!r}, which is not a known format.{suggestion} {hint}"
+        )
     return value
 
 
@@ -353,7 +356,10 @@ def parse_badge(raw: object) -> bool:
         raise InputError(f"badge (--badge) is {shown}, which is not true or false. {hint}")
     value = raw.strip().lower()
     if value not in {"true", "false"}:
-        raise InputError(f"badge (--badge) is {raw!r}, which is not true or false. {hint}")
+        suggestion = _did_you_mean(suggest_names(value, ("true", "false")))
+        raise InputError(
+            f"badge (--badge) is {raw!r}, which is not true or false.{suggestion} {hint}"
+        )
     return value == "true"
 
 
@@ -370,7 +376,10 @@ def parse_palette(raw: object) -> str:
         raise InputError(f"palette (--palette) is {shown}, which is not a known palette. {hint}")
     value = raw.strip().lower()
     if value not in PALETTE_NAMES:
-        raise InputError(f"palette (--palette) is {raw!r}, which is not a known palette. {hint}")
+        suggestion = _did_you_mean(suggest_names(value, PALETTE_NAMES))
+        raise InputError(
+            f"palette (--palette) is {raw!r}, which is not a known palette.{suggestion} {hint}"
+        )
     return value
 
 

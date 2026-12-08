@@ -6,7 +6,7 @@ from datetime import date
 
 import pytest
 
-from footprint import PALETTES, THEMES, InputError, parse_palette, resolve_palette
+from footprint import PALETTES, THEMES, InputError, parse_badge, parse_format, parse_palette, resolve_palette
 
 
 def test_palette_strips_and_lowercases() -> None:
@@ -80,3 +80,29 @@ def test_chrome_colors() -> None:
     assert THEMES["dark"]["edge"] == "#0d1117"
     assert THEMES["light"]["background"] == "#ffffff"
     assert THEMES["light"]["land"] == "#d0d7de"
+
+
+def test_unknown_palette_suggests_a_close_name() -> None:
+    with pytest.raises(InputError, match="chrismas") as caught:
+        parse_palette("chrismas")
+    message = str(caught.value)
+    assert "Did you mean christmas?" in message
+    assert "halloween" in message
+
+
+def test_unrelated_palette_gets_no_suggestion() -> None:
+    with pytest.raises(InputError, match="neon") as caught:
+        parse_palette("neon")
+    assert "Did you mean" not in str(caught.value)
+
+
+def test_unknown_format_suggests_a_close_name() -> None:
+    with pytest.raises(InputError, match="pnng") as caught:
+        parse_format("pnng")
+    assert "Did you mean png?" in str(caught.value)
+
+
+def test_unknown_badge_value_suggests_true_or_false() -> None:
+    with pytest.raises(InputError, match="flase") as caught:
+        parse_badge("flase")
+    assert "Did you mean false?" in str(caught.value)
