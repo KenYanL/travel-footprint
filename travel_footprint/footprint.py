@@ -1610,7 +1610,9 @@ def _points_attr(pairs: tuple[tuple[float, float], ...]) -> str:
     return " ".join(f"{_num(x)},{_num(y)}" for x, y in pairs)
 
 
-def _svg_document(world: World, resolved: ResolvedTravel, theme: str, palette: str) -> str:
+def _svg_document(
+    world: World, resolved: ResolvedTravel, theme: str, palette: str, snow: str = "auto"
+) -> str:
     """One map as SVG text. ``palette`` must already be concrete."""
     chrome = THEMES[theme]
     ink = PALETTES[palette][theme]
@@ -1705,7 +1707,10 @@ def _svg_document(world: World, resolved: ResolvedTravel, theme: str, palette: s
     _append_planned_svg(lines, world, resolved, ink["visited"])
     lines.append("</svg>")
     lines.append("")
-    return "\n".join(lines)
+    document = "\n".join(lines)
+    if snow_enabled(snow, palette):
+        document = add_snow(document, theme)
+    return document
 
 
 def _append_planned_svg(lines: list[str], world: World, resolved: ResolvedTravel, color: str) -> None:
@@ -1799,7 +1804,14 @@ def render_png(world: World, resolved: ResolvedTravel, theme: str, palette: str,
     _save_figure(fig, path, background)
 
 
-def render_svg(world: World, resolved: ResolvedTravel, theme: str, palette: str, path: Path) -> None:
+def render_svg(
+    world: World,
+    resolved: ResolvedTravel,
+    theme: str,
+    palette: str,
+    path: Path,
+    snow: str = "auto",
+) -> None:
     """Write one SVG. ``palette`` must be concrete, not ``auto``.
 
     The projection, palette, fills, and city dots match ``render_png``. Christmas
@@ -1811,7 +1823,118 @@ def render_svg(world: World, resolved: ResolvedTravel, theme: str, palette: str,
         raise TravelError(f"unknown theme {theme!r}")
     if palette not in PALETTES:
         raise TravelError(f"unknown palette {palette!r}")
-    _write_atomic(path, _svg_document(world, resolved, theme, palette).encode("utf-8"))
+    _write_atomic(path, _svg_document(world, resolved, theme, palette, snow).encode("utf-8"))
+
+
+
+
+# Snow ---------------------------------------------------------------------
+# Pure CSS snowfall for the Christmas SVG. No JavaScript and no SMIL. The
+# flakes, their sizes, speeds, and delays come from a fixed seed, so the same
+# map always gets the same snow. Each flake starts above the top edge with a
+# negative delay, so the first frame already shows snow across the map.
+
+SNOW_MODES = ("auto", "on", "off")
+SNOW_SEED = 1225
+SNOW_COUNTS = (48, 26, 9)
+SNOW_RADII = ((0.6, 1.05), (1.2, 1.9), (2.2, 3.0))
+SNOW_OPACITY = ((0.30, 0.50), (0.45, 0.70), (0.35, 0.55))
+SNOW_DURATIONS = ((13.0, 18.0), (8.5, 11.5), (6.0, 8.0))
+SNOW_SWAY: tuple[tuple[float, float] | None, ...] = (None, (3.0, 6.0), (5.0, 9.0))
+# Near-white flakes on the dark map. The light map is white, so it uses a
+# cool slate blue that stays visible there.
+SNOW_FILL = {"dark": "#f4f7fb", "light": "#9bb6d6"}
+
+
+def parse_snow(raw: object) -> str:
+    """Return a snow mode, or raise InputError naming ``snow``."""
+    hint = (
+        "Use auto to add snowfall only to the Christmas SVG, on to add it to "
+        "every SVG, or off to leave it out."
+    )
+    if not isinstance(raw, str) or raw.strip() == "":
+        shown = "empty" if isinstance(raw, str) else repr(raw)
+        raise InputError(f"snow (--snow) is {shown}, which is not a snow mode. {hint}")
+    value = raw.strip().lower()
+    if value not in SNOW_MODES:
+        suggestion = _did_you_mean(suggest_names(value, SNOW_MODES))
+        raise InputError(f"snow (--snow) is {raw!r}, which is not a snow mode.{suggestion} {hint}")
+    return value
+
+
+def snow_enabled(snow: str, palette: str) -> bool:
+    """Whether an SVG drawn with concrete ``palette`` gets the snowfall."""
+    mode = parse_snow(snow)
+    if mode == "on":
+        return True
+    if mode == "off":
+        return False
+    return palette == "christmas"
+
+
+def _snow_layer(width: float, height: float, fill: str) -> tuple[str, str, str]:
+    """CSS, clipPath, and the flake group for one snowfall layer."""
+    import random
+
+    rng = random.Random(SNOW_SEED)
+    css = (
+        "#snow .sf{animation-name:snow-fall;animation-timing-function:linear;"
+        "animation-iteration-count:infinite}"
+        "#snow .sw{animation-name:snow-sway;animation-timing-function:ease-in-out;"
+        "animation-iteration-count:infinite;animation-direction:alternate}"
+        "@keyframes snow-fall{from{transform:translateY(0)}"
+        f"to{{transform:translateY({height + 12:.2f}px)}}}}"
+        "@keyframes snow-sway{from{transform:translateX(calc(-1 * var(--a)))}"
+        "to{transform:translateX(var(--a))}}"
+        "@media (prefers-reduced-motion:reduce){#snow{display:none}}"
+    )
+    clip = (
+        f'<clipPath id="snow-clip"><rect x="0" y="0" width="{width:g}" height="{height:g}"/></clipPath>'
+    )
+    flakes: list[str] = []
+    for layer, count in enumerate(SNOW_COUNTS):
+        for _ in range(count):
+            x = rng.uniform(2, width - 2)
+            radius = rng.uniform(*SNOW_RADII[layer])
+            opacity = rng.uniform(*SNOW_OPACITY[layer])
+            duration = rng.uniform(*SNOW_DURATIONS[layer])
+            delay = -rng.uniform(0, duration)
+            circle = (
+                f'<circle cx="{x:.1f}" cy="-6" r="{radius:.2f}" fill="{fill}" '
+                f'opacity="{opacity:.2f}"'
+            )
+            sway = SNOW_SWAY[layer]
+            amplitude = rng.uniform(*sway) if sway else 0.0
+            if amplitude > 0.05:
+                sway_duration = rng.uniform(2.2, 4.2)
+                sway_delay = -rng.uniform(0, sway_duration)
+                circle += (
+                    f' class="sw" style="--a:{amplitude:.1f}px;'
+                    f'animation-duration:{sway_duration:.2f}s;animation-delay:{sway_delay:.2f}s"'
+                )
+            circle += "/>"
+            flakes.append(
+                f'<g class="sf" style="animation-duration:{duration:.2f}s;'
+                f'animation-delay:{delay:.2f}s">{circle}</g>'
+            )
+    group = (
+        '<g id="snow" clip-path="url(#snow-clip)" pointer-events="none" aria-hidden="true">'
+        + "".join(flakes)
+        + "</g>"
+    )
+    return f"<style>{css}</style>", clip, group
+
+
+def add_snow(svg: str, theme: str) -> str:
+    """Return ``svg`` with the snowfall layer added just before ``</svg>``."""
+    style, clip, group = _snow_layer(float(SVG_WIDTH), float(SVG_HEIGHT), SNOW_FILL[theme])
+    if "</defs>" in svg:
+        svg = svg.replace("\n  </defs>", "\n    " + clip + "\n  </defs>", 1)
+        leading = ""
+    else:
+        leading = "  <defs>\n    " + clip + "\n  </defs>\n"
+    index = svg.rfind("</svg>")
+    return svg[:index] + leading + "  " + style + "\n  " + group + "\n" + svg[index:]
 
 
 # Badge --------------------------------------------------------------------
@@ -2171,6 +2294,7 @@ def render_maps(
     world: World | None = None,
     image_format: str = "png",
     badge: bool = True,
+    snow: str = "auto",
 ) -> RenderResult:
     """Resolve ``config`` and write the requested maps. Nothing is written on failure.
 
@@ -2189,6 +2313,7 @@ def render_maps(
     not included. Colors follow the concrete palette.
     """
     image_format = parse_format(image_format)
+    snow = parse_snow(snow)
     if type(badge) is not bool:
         raise InputError(
             f"badge is {badge!r}, which is not true or false. "
@@ -2223,9 +2348,9 @@ def render_maps(
             render_png(world, resolved, "light", concrete, light)
             written.append(light)
         if want_svg:
-            render_svg(world, resolved, "dark", concrete, dark_svg)
+            render_svg(world, resolved, "dark", concrete, dark_svg, snow)
             written.append(dark_svg)
-            render_svg(world, resolved, "light", concrete, light_svg)
+            render_svg(world, resolved, "light", concrete, light_svg, snow)
             written.append(light_svg)
         if badge:
             render_badge(travel_stats(resolved, world), concrete, badge_path)
