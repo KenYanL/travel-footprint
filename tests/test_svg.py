@@ -131,7 +131,11 @@ def test_svg_colors_projection_and_stripes(world, tmp_path: Path, palette, theme
     assert "<animate" not in raw
     assert "planned-states" not in found
 
-    circles = [element for element in root.iter(f"{NS}circle")]
+    snow = _by_id(root).get("snow")
+    snow_circles = set(snow.iter(f"{NS}circle")) if snow is not None else set()
+    circles = [
+        element for element in root.iter(f"{NS}circle") if element not in snow_circles
+    ]
     assert len(circles) == 4
     expected = (_geo_to_svg(-47.0, -15.0), _geo_to_svg(174.0, -41.0))
     assert expected[0][0] > expected[1][0]

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Christmas snowfall on the SVG maps. With the new `--snow` option left at `auto`, `travel-map.svg` and `travel-map-light.svg` get a pure CSS snowfall when the palette is `christmas` (including `auto` on 24-26 December UTC). `--snow on` adds it to every SVG map and `--snow off` never adds it. Flakes are `#f4f7fb` on the dark map and `#9bb6d6` on the light map. The snow is seeded, so repeated runs match, and it is hidden under `prefers-reduced-motion: reduce`. PNG maps and the badge are unchanged.
+
 ### Fixed
 
 - `--out` under a parent path that is a file now fails with an `InputError` that names both paths, before the map data is loaded and without a traceback. An `--out` that is itself a file already failed this way; that case is now tested too.

@@ -214,7 +214,7 @@ python3 travel_footprint.py --config travel.example.yml --out dist --badge false
 python3 scripts/make_demo.py
 ```
 
-`--palette` is the same choice as the action input. `--date` is the UTC day used when the palette is `auto`. Halloween is 31 October. Christmas is 24, 25, and 26 December. `--format` is `png` (the default), `svg`, or `both`. `--badge` is `true` (the default) or `false`. `true` writes `travel-badge.svg` next to the map.
+`--palette` is the same choice as the action input. `--date` is the UTC day used when the palette is `auto`. Halloween is 31 October. Christmas is 24, 25, and 26 December. `--format` is `png` (the default), `svg`, or `both`. `--badge` is `true` (the default) or `false`. `true` writes `travel-badge.svg` next to the map. `--snow` is `auto` (the default), `on`, or `off`. With `auto`, the SVG maps get a light snowfall drawn with pure CSS when the palette is `christmas`, and no other palette. `on` adds the snowfall to every SVG map, and `off` never adds it. The flakes are pale `#f4f7fb` on the dark map and a cool slate `#9bb6d6` on the white light map, so they stay visible on both. The snow is the same on every run, uses no JavaScript, and is hidden when the viewer asks for reduced motion. PNG maps and the badge never get snow.
 
 [`.github/workflows/test.yml`](.github/workflows/test.yml) runs the tests, and checks that `python -m build` produces an sdist and a wheel, on pull requests and on pushes to `main`. Nothing is uploaded.
 

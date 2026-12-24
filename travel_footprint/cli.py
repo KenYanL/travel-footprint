@@ -76,6 +76,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--snow",
+        default="auto",
+        help=(
+            "auto adds a pure CSS snowfall to the SVG maps when the palette is christmas. "
+            "on adds it to every SVG map, off never adds it. Default: auto. PNG maps are unchanged."
+        ),
+    )
+    parser.add_argument(
         "--date",
         default=None,
         help="UTC calendar day used when palette is auto, as YYYY-MM-DD. Default: today (UTC).",
@@ -107,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             parse_date,
             parse_format,
             parse_palette,
+            parse_snow,
             render_maps,
         )
     except ImportError:
@@ -123,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         palette = parse_palette(args.palette)
         image_format = parse_format(args.format)
         badge = parse_badge(args.badge)
+        snow = parse_snow(args.snow)
         today = parse_date(args.date) if args.date is not None else datetime.now(timezone.utc).date()
         config = load_config(Path(config_arg))
         result = render_maps(
@@ -132,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
             today,
             image_format=image_format,
             badge=badge,
+            snow=snow,
         )
     except TravelError as exc:
         print(f"travel-footprint: {exc}", file=sys.stderr)
