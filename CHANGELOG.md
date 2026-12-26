@@ -8,7 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Christmas snowfall on the SVG maps. With the new `--snow` option left at `auto`, `travel-map.svg` and `travel-map-light.svg` get a pure CSS snowfall when the palette is `christmas` (including `auto` on 24-26 December UTC). `--snow on` adds it to every SVG map and `--snow off` never adds it. Flakes are `#f4f7fb` on the dark map and `#9bb6d6` on the light map. The snow is seeded, so repeated runs match, and it is hidden under `prefers-reduced-motion: reduce`. PNG maps and the badge are unchanged.
+- Optional `--timezone` option and `timezone` action input (default `UTC`). `palette: auto` picks the holiday from today's date in that IANA timezone, for example `America/Chicago`, so the holiday changes at local midnight instead of midnight UTC. `--date` is still used as written. An unknown or empty timezone name fails with a message that names `--timezone`.
+
+### Changed
+
+- `palette: auto` now uses the Christmas map on 24-25 December instead of 24-26 December. 26 December is the green map again.
+
+- Christmas snowfall on the SVG maps. With the new `--snow` option left at `auto`, `travel-map.svg` and `travel-map-light.svg` get a pure CSS snowfall when the palette is `christmas` (including `auto` on 24-25 December). `--snow on` adds it to every SVG map and `--snow off` never adds it. Flakes are `#f4f7fb` on the dark map and `#9bb6d6` on the light map. The snow is seeded, so repeated runs match, and it is hidden under `prefers-reduced-motion: reduce`. PNG maps and the badge are unchanged.
 
 ### Fixed
 

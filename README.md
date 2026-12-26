@@ -113,8 +113,9 @@ Halloween keeps the yellow dot color on the short label and uses white on the or
 | `palette` | no | `default` | `default`, `halloween`, `christmas`, or `auto`. |
 | `format` | no | `png` | `png`, `svg`, or `both`. |
 | `badge` | no | `true` | `true` writes `travel-badge.svg`. `false` skips it. |
+| `timezone` | no | `UTC` | IANA timezone name whose calendar day `palette: auto` follows, for example `America/Chicago`. The default `UTC` keeps the previous behavior. An unknown or empty name fails before any map is written. |
 
-`auto` uses the Halloween colors on 31 October (UTC), the Christmas colors on 24, 25, and 26 December (UTC), and the green map every other UTC day. The same rule as contrib-tetris. Omit `palette` to keep the green map on every day, including those holidays.
+`auto` uses the Halloween colors on 31 October (UTC), the Christmas colors on 24 and 25 December, and the green map every other day. Days are UTC unless `timezone` (CLI: `--timezone`) names another IANA timezone, such as `America/Chicago`. The same rule as contrib-tetris. Omit `palette` to keep the green map on every day, including those holidays.
 
 `format` chooses the files. `png` writes the two PNGs. `svg` writes the two SVGs. `both` writes all four. Omit `format` to keep writing only the two PNGs. Omit `badge` to write the stats badge as well. `badge: false` writes the maps and no badge.
 
@@ -214,7 +215,7 @@ python3 travel_footprint.py --config travel.example.yml --out dist --badge false
 python3 scripts/make_demo.py
 ```
 
-`--palette` is the same choice as the action input. `--date` is the UTC day used when the palette is `auto`. Halloween is 31 October. Christmas is 24, 25, and 26 December. `--format` is `png` (the default), `svg`, or `both`. `--badge` is `true` (the default) or `false`. `true` writes `travel-badge.svg` next to the map. `--snow` is `auto` (the default), `on`, or `off`. With `auto`, the SVG maps get a light snowfall drawn with pure CSS when the palette is `christmas`, and no other palette. `on` adds the snowfall to every SVG map, and `off` never adds it. The flakes are pale `#f4f7fb` on the dark map and a cool slate `#9bb6d6` on the white light map, so they stay visible on both. The snow is the same on every run, uses no JavaScript, and is hidden when the viewer asks for reduced motion. PNG maps and the badge never get snow.
+`--palette` is the same choice as the action input. `--date` is the day used when the palette is `auto`, taken as written. Otherwise `auto` uses today in `--timezone` (default `UTC`). Halloween is 31 October. Christmas is 24 and 25 December. `--timezone America/Chicago` makes the holiday change at midnight Chicago time instead of midnight UTC. `--format` is `png` (the default), `svg`, or `both`. `--badge` is `true` (the default) or `false`. `true` writes `travel-badge.svg` next to the map. `--snow` is `auto` (the default), `on`, or `off`. With `auto`, the SVG maps get a light snowfall drawn with pure CSS when the palette is `christmas`, and no other palette. `on` adds the snowfall to every SVG map, and `off` never adds it. The flakes are pale `#f4f7fb` on the dark map and a cool slate `#9bb6d6` on the white light map, so they stay visible on both. The snow is the same on every run, uses no JavaScript, and is hidden when the viewer asks for reduced motion. PNG maps and the badge never get snow.
 
 [`.github/workflows/test.yml`](.github/workflows/test.yml) runs the tests, and checks that `python -m build` produces an sdist and a wheel, on pull requests and on pushes to `main`. Nothing is uploaded.
 

@@ -23,7 +23,8 @@ import unicodedata
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from functools import lru_cache
 from pathlib import Path
 
@@ -153,7 +154,7 @@ FORMAT_NAMES = ("png", "svg", "both")
 # ``auto`` follows the same UTC days as contrib-tetris.
 AUTO_HOLIDAYS: tuple[tuple[str, tuple[tuple[int, int], ...]], ...] = (
     ("halloween", ((10, 31),)),
-    ("christmas", ((12, 24), (12, 25), (12, 26))),
+    ("christmas", ((12, 24), (12, 25))),
 )
 
 # Names people type that Natural Earth's own labels do not already cover.
@@ -306,11 +307,50 @@ def _planned_marker_id(name: str) -> str:
     return f"planned-{slug}"
 
 
+DEFAULT_TIMEZONE = "UTC"
+
+
+def load_timezone(name: object, label: str = "timezone") -> ZoneInfo:
+    """Return the ``ZoneInfo`` for an IANA timezone name such as ``America/Chicago``.
+
+    Surrounding whitespace is ignored. An empty value, a non-string, or a
+    name the timezone database does not know raises ``InputError`` with a
+    message that names ``label`` and shows an example.
+    """
+    hint = "Use an IANA timezone name such as UTC or America/Chicago."
+    if not isinstance(name, str) or name.strip() == "":
+        shown = "empty" if isinstance(name, str) else repr(name)
+        raise InputError(f"{label} is {shown}. {hint}")
+    try:
+        return ZoneInfo(name.strip())
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        raise InputError(f"{label} is {name!r}, which is not a known IANA timezone. {hint}") from None
+
+
+def today_in_timezone(
+    name: object = DEFAULT_TIMEZONE,
+    *,
+    now: datetime | None = None,
+    label: str = "timezone",
+) -> date:
+    """Return the calendar day of ``now`` (default: the current instant) in timezone ``name``.
+
+    ``palette`` ``auto`` uses this day, so ``UTC`` (the default) keeps the
+    previous behavior and ``America/Chicago`` follows the Chicago date.
+    A naive ``now`` is read as UTC. An invalid timezone raises ``InputError``.
+    """
+    zone = load_timezone(name, label)
+    moment = datetime.now(timezone.utc) if now is None else now
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(zone).date()
+
+
 def resolve_palette(name: str, today: date) -> str:
     """Return the concrete palette for ``name`` on ``today``.
 
     ``default``, ``halloween``, and ``christmas`` are returned as given.
-    ``auto`` uses halloween on 31 October, christmas on 24-26 December, and
+    ``auto`` uses halloween on 31 October, christmas on 24-25 December, and
     ``default`` on every other day. ``today`` is the calendar day to test.
     This does not read the clock; pass the current UTC date when the caller
     means now.
@@ -368,7 +408,7 @@ def parse_palette(raw: object) -> str:
     hint = (
         "Use default for the green map, halloween for the orange map, "
         "christmas for the Coolors Christmas map, or auto to use halloween "
-        "on 31 October (UTC), christmas on 24-26 December (UTC), and default "
+        "on 31 October (UTC), christmas on 24-25 December (UTC), and default "
         "every other day."
     )
     if not isinstance(raw, str) or raw.strip() == "":

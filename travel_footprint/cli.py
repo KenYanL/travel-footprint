@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -86,7 +85,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--date",
         default=None,
-        help="UTC calendar day used when palette is auto, as YYYY-MM-DD. Default: today (UTC).",
+        help=(
+            "Calendar day used when palette is auto, as YYYY-MM-DD. Used as written, "
+            "not shifted by --timezone. Default: today in --timezone."
+        ),
+    )
+    parser.add_argument(
+        "--timezone",
+        default=None,
+        help=(
+            "IANA timezone whose calendar day palette auto follows, for example "
+            "America/Chicago. Default: UTC. --date, when set, is used as written instead."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -116,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
             parse_format,
             parse_palette,
             parse_snow,
+            today_in_timezone,
             render_maps,
         )
     except ImportError:
@@ -133,7 +144,12 @@ def main(argv: list[str] | None = None) -> int:
         image_format = parse_format(args.format)
         badge = parse_badge(args.badge)
         snow = parse_snow(args.snow)
-        today = parse_date(args.date) if args.date is not None else datetime.now(timezone.utc).date()
+        # Validate the timezone even when --date fixes the day, so a typo is reported.
+        zone_today = today_in_timezone(
+            "UTC" if args.timezone is None else args.timezone,
+            label="timezone (--timezone)",
+        )
+        today = parse_date(args.date) if args.date is not None else zone_today
         config = load_config(Path(config_arg))
         result = render_maps(
             config,
