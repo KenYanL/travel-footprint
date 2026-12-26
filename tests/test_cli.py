@@ -189,7 +189,10 @@ def test_action_yml_exposes_config_output_and_palette() -> None:
     text = (ROOT / "action.yml").read_text(encoding="utf-8")
     data = yaml.safe_load(text)
     assert data["runs"]["using"] == "composite"
-    assert set(data["inputs"]) == {"config", "output", "palette", "format", "badge"}
+    assert set(data["inputs"]) == {"config", "output", "palette", "format", "badge", "timezone"}
+    assert data["inputs"]["timezone"]["default"] == "UTC"
+    assert "America/Chicago" in data["inputs"]["timezone"]["description"]
+    assert '--timezone "${TRAVEL_TIMEZONE-UTC}"' in text
     assert data["inputs"]["config"]["default"] == "travel.yml"
     assert data["inputs"]["output"]["default"] == "dist"
     assert data["inputs"]["palette"]["default"] == "default"

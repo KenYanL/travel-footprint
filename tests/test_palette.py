@@ -41,11 +41,12 @@ def test_auto_is_halloween_only_on_october_31() -> None:
     assert resolve_palette("halloween", date(2026, 12, 25)) == "halloween"
 
 
-def test_auto_is_christmas_on_december_24_through_26() -> None:
+def test_auto_is_christmas_on_december_24_and_25() -> None:
     for year in (2024, 2026, 2028):
-        for day in (24, 25, 26):
+        for day in (24, 25):
             assert resolve_palette("auto", date(year, 12, day)) == "christmas"
         assert resolve_palette("auto", date(year, 12, 23)) == "default"
+        assert resolve_palette("auto", date(year, 12, 26)) == "default"
         assert resolve_palette("auto", date(year, 12, 27)) == "default"
         assert resolve_palette("auto", date(year, 10, 31)) == "halloween"
     assert resolve_palette("christmas", date(2026, 12, 23)) == "christmas"

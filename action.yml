@@ -30,7 +30,7 @@ inputs:
     description: >-
       Map colors. default is green on the dark canvas. halloween uses orange
       and yellow. christmas uses Coolors' popular Christmas palette. auto uses
-      halloween on 31 October (UTC), christmas on 24-26 December (UTC), and
+      halloween on 31 October (UTC), christmas on 24-25 December (UTC), and
       default every other day. An empty value is rejected.
     required: false
     default: default
@@ -52,6 +52,13 @@ inputs:
       An empty value is rejected.
     required: false
     default: "true"
+  timezone:
+    description: >-
+      IANA timezone name whose calendar day palette auto follows, for example
+      America/Chicago. Default UTC, which keeps the previous behavior.
+      An unknown or empty value is rejected.
+    required: false
+    default: "UTC"
 
 outputs:
   map_dark_path:
@@ -95,6 +102,7 @@ runs:
         TRAVEL_PALETTE: ${{ inputs.palette }}
         TRAVEL_FORMAT: ${{ inputs.format }}
         TRAVEL_BADGE: ${{ inputs.badge }}
+        TRAVEL_TIMEZONE: ${{ inputs.timezone }}
       run: |
         set -euo pipefail
         python="${TRAVEL_PYTHON:-python3}"
@@ -103,7 +111,8 @@ runs:
           --out "$TRAVEL_OUTPUT" \
           --palette "${TRAVEL_PALETTE-default}" \
           --format "${TRAVEL_FORMAT-png}" \
-          --badge "${TRAVEL_BADGE-true}"
+          --badge "${TRAVEL_BADGE-true}" \
+          --timezone "${TRAVEL_TIMEZONE-UTC}"
         out="${TRAVEL_OUTPUT%/}"
         format="${TRAVEL_FORMAT-png}"
         format="${format#"${format%%[![:space:]]*}"}"
